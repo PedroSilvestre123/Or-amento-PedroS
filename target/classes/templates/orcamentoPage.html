@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-br" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestão de Orçamentos</title>
+   <style>
+        body {
+            background-color: #f4f7f6;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        .page-header, .table-container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            padding: 25px;
+        }
+        
+        .page-header {
+            margin-top: 2rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .table-container {
+            padding: 10px; 
+            margin-top: 25px;
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+
+        .table thead {
+            background-color: #f9f9f9;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            color: #555;
+        }
+        h1 {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        .usuario-result {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s ease;
+        }
+        .usuario-result:last-child {
+            border-bottom: none;
+        }
+        .usuario-result:hover {
+            background-color: #f0f0f0;
+        }
+
+        .modal-content {
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+            border: none;
+        }
+        .modal-header {
+            background-color: #f8f9fa;
+        }
+        .modal-title {
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        .modal-footer {
+            background-color: #f8f9fa;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container mt-4">
+    <a th:href="@{/usuarios}" class="btn btn-secondary mb-4">
+        <i class="bi bi-arrow-left"></i>Cadastro de Usuário
+    </a>
+    <a th:href="@{/clientes}" class="btn btn-secondary mb-4">
+        <i class="bi bi-arrow-left"></i>Cadastro de Cliente
+    </a>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Gestão de Orçamentos</h1>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addOrcamentoModal">
+            Novo Orçamento
+        </button>
+    </div>
+
+    <table class="table table-striped">
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Usuário</th>
+            <th>Valor do Orçamento</th>
+            <th>Valor ICMS</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="orcamento : ${orcamentos}">
+            <td th:text="${orcamento.id}">1</td>
+            <td th:text="${orcamento.usuario != null ? orcamento.usuario.nomeUsuario : 'N/A'}">Nome do Usuário</td>
+            <td th:text="${'R$ ' + #numbers.formatDecimal(orcamento.valorOrcamento, 1, 'POINT', 2, 'COMMA')}">R$ 1000,00</td>
+            <td th:text="${'R$ ' + #numbers.formatDecimal(orcamento.valorICMS, 1, 'POINT', 2, 'COMMA')}">R$ 180,00</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="modal fade" id="addOrcamentoModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form id="formNovoOrcamento" th:action="@{/orcamentos}" th:object="${novoOrcamento}" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title">Cadastrar Novo Orçamento</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Usuário:</label>
+                        <div class="input-group">
+                            <input type="text" id="usuarioSearchTerm" class="form-control" placeholder="Pesquisar Usuário por nome...">
+                            <button type="button" id="searchUsuarioButton" class="btn btn-secondary">Pesquisar</button>
+                        </div>
+                        <div id="usuarioSearchResults" class="mt-2 border rounded" style="max-height: 150px; overflow-y: auto;"></div>
+                        <div id="selectedUsuarioName" class="mt-2 alert alert-success d-none"></div>
+                        <input type="hidden" id="idUsuario" th:field="*{usuario}" />
+                    </div>
+                    <div class="mb-3">
+                        <label for="cliente" class="form-label fw-bold">Cliente:</label>
+                        <select id="cliente" class="form-select" th:field="*{cliente}" required>
+                            <option value="">Selecione um cliente</option>
+                            <option th:each="cli : ${listaClientes}"
+                                    th:value="${cli.id}"
+                                    th:text="${cli.nome}">
+                            </option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="icmsEstados" class="form-label fw-bold">Estado (ICMS):</label>
+                        <select id="icmsEstados" class="form-select" th:field="*{icmsEstados}" required>
+                            <option value="">Selecione um estado</option>
+                            <option th:each="estado : ${icmsEstados}" th:value="${estado}" th:text="${estado.name()}"></option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="valorOrcamento" class="form-label fw-bold">Valor do Orçamento:</label>
+                        <input type="number" step="0.01" id="valorOrcamento" th:field="*{valorOrcamento}" class="form-control" required/>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Orçamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addUsuarioModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formNovoUsuario">
+                <div class="modal-header">
+                    <h5 class="modal-title">Cadastro Rápido de Usuário</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="nomeUsuarioRapido" class="form-label">Nome do Usuário:</label>
+                        <input type="text" id="nomeUsuarioRapido" name="nomeUsuario" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="cpfRapido" class="form-label">CPF:</label>
+                        <input type="text" id="cpfRapido" name="cpf" class="form-control" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Usuário</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    $(document).ready(function() {
+
+        // 1. Ação de PESQUISAR o usuário (dentro do modal de orçamento)
+        $('#searchUsuarioButton').click(function() {
+            var searchTerm = $('#usuarioSearchTerm').val();
+            if(searchTerm.length < 2) {
+                alert('Digite pelo menos 2 caracteres para pesquisar.');
+                return;
+            }
+
+            $.get('/usuarios/search', { searchTerm: searchTerm }, function(data) {
+                $('#usuarioSearchResults').empty();
+                if (data.length === 0) {
+                    $('#usuarioSearchResults').html('<div class="p-2 text-center text-muted">Nenhum usuário encontrado. <button type="button" id="btnCadastrarNovoUsuario" class="btn btn-sm btn-success ms-2">Cadastrar Novo</button></div>');
+                } else {
+                    var results = '';
+                    $.each(data, function(index, usuario) {
+                        results += '<div class="usuario-result" data-usuario-id="' + usuario.id + '">' + usuario.nomeUsuario + '</div>';
+                    });
+                    $('#usuarioSearchResults').html(results);
+                }
+            });
+        });
+
+        // 2. Ação de CLICAR em um resultado da pesquisa
+        $(document).on('click', '.usuario-result', function() {
+            var usuarioId = $(this).data('usuario-id');
+            var usuarioNome = $(this).text();
+
+            $('#selectedUsuarioName').text('Usuário Selecionado: ' + usuarioNome).removeClass('d-none');
+            $('#idUsuario').val(usuarioId);
+            $('#usuarioSearchResults').empty();
+        });
+
+        // 3. Ação para ABRIR o modal de CADASTRO RÁPIDO de usuário
+        $(document).on('click', '#btnCadastrarNovoUsuario', function() {
+            var myModal = new bootstrap.Modal(document.getElementById('addUsuarioModal'));
+            myModal.show();
+        });
+
+        // 4. Ação para SALVAR o NOVO USUÁRIO (do modal rápido)
+        $('#formNovoUsuario').submit(function(event) {
+            event.preventDefault();
+            var formData = {
+                nomeUsuario: $('#nomeUsuarioRapido').val(),
+                cpf: $('#cpfRapido').val()
+            };
+
+            $.ajax({
+                type: "POST",
+                url: "/usuarios",
+                contentType: "application/json",
+                data: JSON.stringify(formData),
+                success: function(novoUsuario) {
+                    alert('Usuário ' + novoUsuario.nomeUsuario + ' salvo com sucesso!');
+                    $('#selectedUsuarioName').text('Usuário Selecionado: ' + novoUsuario.nomeUsuario).removeClass('d-none');
+                    $('#idUsuario').val(novoUsuario.id);
+                    $('#usuarioSearchResults').empty();
+
+                    var myModal = bootstrap.Modal.getInstance(document.getElementById('addUsuarioModal'));
+                    myModal.hide();
+                },
+                error: function(e) {
+                    alert('Erro ao salvar o usuário.');
+                    console.error("ERRO: ", e);
+                }
+            });
+        });
+
+        // 5. Ação para SALVAR o ORÇAMENTO (do modal principal)
+        $('#formNovoOrcamento').submit(function(event) {
+            event.preventDefault();
+            var formData = {
+                usuario: { id: $('#idUsuario').val() },
+                icmsEstados: $('#icmsEstados').val(),
+                valorOrcamento: $('#valorOrcamento').val()
+            };
+
+            $.ajax({
+                type: "POST",
+                url: $(this).attr('action'),
+                contentType: "application/json",
+                data: JSON.stringify(formData),
+                success: function(response) {
+                    alert('Orçamento salvo com sucesso!');
+                    window.location.reload();
+                },
+                error: function(e) {
+                    alert('Erro ao salvar o orçamento.');
+                    console.error("ERROR : ", e);
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>
